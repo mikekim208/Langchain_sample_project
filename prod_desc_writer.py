@@ -1,6 +1,6 @@
 """
 ===========================================================================
- EMAIL HUMANIZER -- A Beginner's LangChain Single-Agent Project
+ Product Marketing -- A Beginner's LangChain Single-Agent Project
 ===========================================================================
 
  WHAT THIS PROJECT TEACHES YOU:
@@ -32,9 +32,9 @@
 
  HOW THIS PROJECT FLOWS:
    1. User provides an email idea (e.g., "thank my team for Q4 results")
-   2. Agent calls prod_desc tool   -> creates a formal email draft
-   3. Agent calls marketing_campaign tool -> rewrites it to sound natural
-   4. Agent returns the final humanized email to the user
+   2. Agent calls prod_desc tool   -> creates a formal product description draft
+   3. Agent calls marketing_campaign tool -> rewrites it to sound compelling
+   4. Agent returns the final compelling marketing campaign content to the user
 
  KEY LANGCHAIN COMPONENTS USED:
    - ChatOpenAI      : LLM wrapper that sends prompts to OpenAI's GPT API
@@ -45,7 +45,7 @@
  SETUP:
    1. pip install -r requirements.txt
    2. Copy .env.example to .env and add your OpenAI API key
-   3. python email_humanizer.py
+   3. python prod_desc_writer.py
 
  See langchain_tutorial.md for a full beginner's guide to LangChain.
  See architecture_diagram.drawio for a visual diagram of this project.

@@ -32,8 +32,8 @@
 
  HOW THIS PROJECT FLOWS:
    1. User provides an email idea (e.g., "thank my team for Q4 results")
-   2. Agent calls draft_email tool   -> creates a formal email draft
-   3. Agent calls humanize_email tool -> rewrites it to sound natural
+   2. Agent calls prod_desc tool   -> creates a formal email draft
+   3. Agent calls marketing_campaign tool -> rewrites it to sound natural
    4. Agent returns the final humanized email to the user
 
  KEY LANGCHAIN COMPONENTS USED:
@@ -68,9 +68,9 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(message)s",
     handlers=[logging.StreamHandler(sys.stdout)],
 )
-logger = logging.getLogger("EmailHumanizer")
+logger = logging.getLogger("Product Description Writer Agent")
 
-logger.info("Starting Email Humanizer Agent...")
+logger.info("Starting Product Description Writer Agent...")
 
 load_dotenv()
 
@@ -94,94 +94,97 @@ logger.info("Defining agent tools...")
 
 
 @tool
-def draft_email(idea: str) -> str:
+def prod_desc(product_description_idea: str) -> str:
     """
-    Creates a structured email draft from a brief idea or topic.
-    Use this tool FIRST when the user provides an email idea.
-    Input should be the user's email idea or topic.
-    Returns a formal email draft with subject, greeting, body, and closing.
+    Creates a structured product description draft from a brief idea or topic.
+    Use this tool FIRST when the user provides an product description idea.
+    Input should be the user's product description idea or topic.
+    Returns a formal product description draft with subject, greeting, body, and closing.
     """
-    logger.info(f"[Tool: draft_email] Received idea: '{idea}'")
+    logger.info(f"[Tool: prod_desc] Received product_description_idea: '{product_description_idea}'")
 
     draft_prompt = PromptTemplate(
-        input_variables=["idea"],
+        input_variables=["product_description_idea"],
         template="""You are a professional email writer.
 Given the following idea, write a structured email draft.
 
-Idea: {idea}
+Idea: {product_description_idea}
 
-Write the email with:
-- A clear subject line
-- Professional greeting
-- Well-organized body (2-3 short paragraphs)
-- Professional closing
+Write the product description with:
+- Carefully analyze the product name and all listed features.
+- Write in a professional, human-readable, and informative tone.
+- Clearly explain the product’s purpose, functionality, and practical benefits.
+- Organize the content naturally so it reads smoothly and professionally.
+- Ensure the description is suitable for product catalogues, e-commerce listings, brochures, or technical documentation.
+- Incorporate all provided features naturally without sounding repetitive.
+- Focus on usability, quality, performance, and customer value.
 
-Return ONLY the email, nothing else.""",
+Return ONLY the product description, nothing else.""",
     )
 
-    formatted_prompt = draft_prompt.format(idea=idea)
-    logger.info("[Tool: draft_email] Sending prompt to LLM...")
+    formatted_prompt = draft_prompt.format(product_description_idea=product_description_idea)
+    logger.info("[Tool: prod_desc] Sending prompt to LLM...")
 
     response = llm.invoke(formatted_prompt)
 
-    logger.info("[Tool: draft_email] Draft created successfully!")
+    logger.info("[Tool: prod_desc] Draft created successfully!")
     return response.content
 
 
 @tool
-def humanize_email(draft: str) -> str:
+def marketing_campaign(marketing_draft: str) -> str:
     """
-    Takes a formal email draft and rewrites it to sound more human,
+    Takes a formal product description draft and rewrites it to sound more human,
     warm, and natural while keeping the core message intact.
-    Use this tool AFTER draft_email to make the email sound natural.
-    Input should be the full email draft text.
-    Returns a humanized version of the email.
+    Use this tool AFTER prod_desc to make the product description sound natural.
+    Input should be the full product description draft text.
+    Returns a humanized version of the product description.
     """
-    logger.info("[Tool: humanize_email] Humanizing the email draft...")
+    logger.info("[Tool: marketing_campaign] Creating marketing campaign draft...")
 
-    humanize_prompt = PromptTemplate(
-        input_variables=["draft"],
-        template="""You are an expert at making emails sound human and natural.
+    market_draft_prompt = PromptTemplate(
+        input_variables=["marketing_draft"],
+        template="""You are a creative Marketing Copywriter skilled at transforming formal product descriptions into persuasive and emotionally engaging marketing content.
 
-Take this email draft and rewrite it to sound like a real person wrote it.
 
-Rules:
-- Use contractions (I'm, we're, don't, can't)
-- Vary sentence length (mix short and long sentences)
-- Add a touch of warmth and personality
-- Remove corporate jargon and stiff phrases
-- Keep it professional but approachable
-- Keep the same core message and structure
-- Make it sound like something you'd actually send to a colleague
+- Create a strong emotional connection with the target audience.
+- Highlight the product’s value, lifestyle benefits, uniqueness, and overall experience.
+- Use energetic, engaging, and customer-focused language.
+- Make the product feel exciting, useful, and desirable.
+- Keep the content concise, persuasive, and easy to read.
 
-Email draft:
-{draft}
+Your response must include:
+1. A catchy and memorable headline
+2. 2–3 short persuasive paragraphs
+3. A strong and motivating call-to-action
 
-Return ONLY the humanized email, nothing else.""",
+Marketing draft:
+{marketing_draft}
+
+Return ONLY the Marketing Campaign content, nothing else.""",
     )
 
-    formatted_prompt = humanize_prompt.format(draft=draft)
-    logger.info("[Tool: humanize_email] Sending to LLM for humanization...")
+    formatted_prompt = market_draft_prompt.format(marketing_draft=marketing_draft)
+    logger.info("[Tool: marketing_campaign] Sending to LLM for humanization...")
 
     response = llm.invoke(formatted_prompt)
 
-    logger.info("[Tool: humanize_email] Email humanized successfully!")
+    logger.info("[Tool: marketing_campaign] Marketing campaign content created successfully!")
     return response.content
 
 
-tools = [draft_email, humanize_email]
+tools = [prod_desc, marketing_campaign]
 logger.info(f"Tools registered: {[t.name for t in tools]}")
 logger.info("Creating the agent...")
 
-SYSTEM_PROMPT = """You are an Email Humanizer assistant. Your job is to help users
-write natural, human-sounding emails.
+SYSTEM_PROMPT = """You are a Marketing Campaign assistant. Your job is to help users create compelling, human-sounding marketing campaign content.
 
 When the user gives you an email idea, follow these steps:
-1. First, use the draft_email tool to create a structured email draft.
-2. Then, use the humanize_email tool to make the draft sound natural and warm.
-3. Return the final humanized email to the user.
+1. First, use the prod_desc tool to create a structured product description draft.
+2. Then, use the marketing_campaign tool to make the compelling marketing copy sound more human and engaging.
+3. Return Catchy marketing headline.
 
-Always use both tools in order: draft first, then humanize."""
+Always use both tools in order: create Product Description, then create Marketing Campaign."""
 
 agent_graph = create_agent(
     model=llm,
@@ -193,63 +196,63 @@ agent_graph = create_agent(
 logger.info("Agent created and ready to run!")
 
 
-def run_email_humanizer(email_idea: str) -> str:
+def run_marketing_campaign(prod_desc_idea: str) -> str:
     """
-    Main function to run the email humanizer agent.
+    Main function to run the marketing campaign agent.
 
     Args:
-        email_idea: A brief description of the email you want to write.
-                    Example: "thank my team for hitting Q4 targets"
+        prod_desc_idea: A brief description of the product description you want to create.
+                         Example: "a new line of organic skincare products"
 
     Returns:
-        A humanized, natural-sounding email.
+        A compelling, natural-sounding marketing campaign content.
     """
     logger.info("=" * 60)
-    logger.info(f"USER'S EMAIL IDEA: {email_idea}")
+    logger.info(f"USER'S PRODUCT DESCRIPTION IDEA: {prod_desc_idea}")
     logger.info("=" * 60)
     logger.info("Agent is now thinking... watch the tool-calling loop below!")
     logger.info("-" * 60)
 
     result = agent_graph.invoke(
-        {"messages": [HumanMessage(content=email_idea)]}
+        {"messages": [HumanMessage(content=prod_desc_idea)]}
     )
 
-    final_email = result["messages"][-1].content
+    final_marketing_campaign = result["messages"][-1].content
 
     logger.info("-" * 60)
-    logger.info("Agent finished! Here's your humanized email:")
+    logger.info("Agent finished! Here's your compelling marketing campaign content:")
     logger.info("=" * 60)
 
-    return final_email
+    return final_marketing_campaign
 
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  EMAIL HUMANIZER AGENT")
+    print("  MARKETING CAMPAIGN AGENT")
     print("  Powered by LangChain + OpenAI")
     print("=" * 60)
-    print("\nDescribe the email you want to write, and the agent will")
-    print("create a natural, human-sounding email for you.\n")
+    print("\nDescribe the product description you want to create, and the agent will")
+    print("create a compelling, human-sounding marketing campaign content for you.\n")
     print("Type 'quit' to exit.\n")
 
     while True:
-        email_idea = input("Your email idea: ").strip()
+        prod_desc_idea = input("Your product description idea: ").strip()
 
-        if not email_idea:
-            print("Please enter an email idea.\n")
+        if not prod_desc_idea:
+            print("Please enter a product description idea.\n")
             continue
 
-        if email_idea.lower() in ("quit", "exit", "q"):
-            print("\nGoodbye! Happy emailing!")
+        if prod_desc_idea.lower() in ("quit", "exit", "q"):
+            print("\nGoodbye! Happy Marketing!")
             break
 
         try:
-            humanized_email = run_email_humanizer(email_idea)
+            compelling_marketing_campaign = run_marketing_campaign(prod_desc_idea)
 
             print("\n" + "=" * 60)
-            print("YOUR HUMANIZED EMAIL:")
+            print("YOUR Compelling MARKETING CAMPAIGN CONTENT:")
             print("=" * 60)
-            print(humanized_email)
+            print(compelling_marketing_campaign)
             print("=" * 60 + "\n")
 
         except Exception as e:
